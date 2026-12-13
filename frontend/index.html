@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="ScamRay — X-ray for scam messages. Paste any SMS, email or chat message and see every red flag, explained.">
+<title>ScamRay — X-ray for scam messages</title>
+<style>
+:root{
+  --bg:#071118; --bg-soft:#0b1a26; --panel:#0e1f2e; --panel-2:#122839;
+  --line:rgba(255,255,255,.09); --text:#e6eef6; --muted:#93a7b8;
+  --cyan:#22d3ee; --cyan-soft:#67e8f9; --red:#f87171; --amber:#fbbf24; --green:#34d399;
+  --radius:14px; --maxw:880px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+a{color:var(--cyan-soft)}
+.skip-link{position:absolute;left:-9999px;top:0;background:var(--cyan);color:#03212b;padding:10px 16px;border-radius:0 0 8px 0;font-weight:700;z-index:50}
+.skip-link:focus{left:0}
+header.top{position:sticky;top:0;z-index:10;background:rgba(7,17,24,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar{max-width:var(--maxw);margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;letter-spacing:.2px}
+.logo svg{flex:none}
+.tagline{color:var(--muted);font-size:.85rem}
+main{max-width:var(--maxw);margin:0 auto;padding:24px 20px 80px}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:6px}
+nav.tabs{display:flex;gap:8px;margin:0 0 22px;flex-wrap:wrap}
+.tab{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:9px 20px;font-size:.95rem;font-weight:600;cursor:pointer;transition:color .15s,background .15s}
+.tab[aria-selected="true"]{background:var(--cyan);color:#03212b;border-color:var(--cyan)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+h1{font-size:clamp(1.6rem,4.5vw,2.4rem);line-height:1.2;margin:18px 0 8px}
+.sub{color:var(--muted);margin-bottom:22px;max-width:60ch}
+label{display:block;font-weight:600;margin:14px 0 6px}
+textarea,input[type=text]{width:100%;background:var(--bg-soft);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:13px 14px;font:inherit;resize:vertical}
+textarea{min-height:120px}
+textarea:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:1px;border-color:transparent}
+.hint{color:var(--muted);font-size:.83rem;margin-top:5px}
+button.primary{background:var(--cyan);color:#03212b;border:none;border-radius:10px;padding:13px 26px;font:inherit;font-weight:800;cursor:pointer;margin-top:16px}
+button.primary:hover{background:var(--cyan-soft)}
+button.primary:disabled{opacity:.55;cursor:wait}
+button.ghost{background:transparent;color:var(--cyan-soft);border:1px solid var(--line);border-radius:10px;padding:11px 20px;font:inherit;font-weight:600;cursor:pointer;margin-top:16px}
+button.ghost:hover{border-color:var(--cyan)}
+.status{margin-top:14px;color:var(--muted);font-size:.9rem;min-height:1.4em}
+.status[role="status"][aria-live="polite"]{}
+/* verdict */
+.result{margin-top:26px}
+.verdict-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.badge{font-weight:900;font-size:1.05rem;padding:10px 18px;border-radius:999px;letter-spacing:.4px}
+.badge.scam{background:rgba(248,113,113,.16);color:var(--red);border:1.5px solid var(--red)}
+.badge.suspicious{background:rgba(251,191,36,.14);color:var(--amber);border:1.5px solid var(--amber)}
+.badge.clean{background:rgba(52,211,153,.14);color:var(--green);border:1.5px solid var(--green)}
+.scorewrap{flex:1;min-width:200px}
+.meter{height:10px;border-radius:6px;background:var(--bg-soft);border:1px solid var(--line);overflow:hidden}
+.meter>div{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--green),var(--amber) 60%,var(--red));transition:width .5s ease}
+.scorelabel{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem;margin-top:4px}
+.summary{margin:6px 0 4px}
+.ai-note{background:var(--panel-2);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:.95rem}
+.ai-note .who{color:var(--cyan-soft);font-weight:700;font-size:.78rem;text-transform:uppercase;letter-spacing:.8px;display:block;margin-bottom:6px}
+.flag{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.flag h4{font-size:.98rem;display:flex;gap:8px;align-items:baseline}
+.flag .w{color:var(--muted);font-size:.75rem;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.flag .ev{color:var(--cyan-soft);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;margin:7px 0;background:var(--bg-soft);border-radius:8px;padding:8px 11px;overflow-wrap:anywhere}
+.flag .why{color:var(--muted);font-size:.93rem}
+h3.section{margin:22px 0 8px;font-size:1.02rem}
+ol.steps{padding-left:22px;color:var(--muted)}
+ol.steps li{margin:6px 0}
+/* quiz */
+.qcard{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:20px;margin:14px 0}
+.qsender{color:var(--cyan-soft);font-weight:700;font-size:.85rem;margin-bottom:8px}
+.qtext{font-size:1.05rem;white-space:pre-wrap}
+.qbtns{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.qbtn{flex:1;min-width:150px;font:inherit;font-weight:800;font-size:1rem;border-radius:12px;padding:15px;cursor:pointer;border:2px solid var(--line);background:var(--bg-soft);color:var(--text)}
+.qbtn.scam:hover:not(:disabled){border-color:var(--red);color:var(--red)}
+.qbtn.legit:hover:not(:disabled){border-color:var(--green);color:var(--green)}
+.qbtn:disabled{opacity:.5;cursor:default}
+.progress{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.88rem;margin-bottom:6px}
+.pbar{flex:1;height:7px;background:var(--bg-soft);border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.pbar>div{height:100%;background:var(--cyan);transition:width .3s}
+.feedback{border-radius:12px;padding:16px;margin-top:14px;border:1px solid var(--line)}
+.feedback.good{background:rgba(52,211,153,.1);border-color:var(--green)}
+.feedback.bad{background:rgba(248,113,113,.1);border-color:var(--red)}
+.feedback .verdict-line{color:var(--muted);font-size:.88rem;margin-top:8px}
+.next{margin-top:18px}
+.final-score{font-size:2.6rem;font-weight:900;color:var(--cyan-soft)}
+/* about */
+.about p{color:var(--muted);margin:10px 0;max-width:66ch}
+.about strong{color:var(--text)}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:.82rem;max-width:var(--maxw);margin:40px auto 0;padding:18px 20px}
+@media (max-width:640px){
+  .panel{padding:16px}
+  .qbtn{min-width:120px}
+  .verdict-head{gap:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important;scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="top">
+  <div class="topbar">
+    <div class="logo" id="logo">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+        <circle cx="13" cy="13" r="11" fill="none" stroke="#22d3ee" stroke-width="2"/>
+        <circle cx="13" cy="13" r="6.5" fill="none" stroke="#22d3ee" stroke-width="1.5" opacity=".6"/>
+        <circle cx="16.5" cy="9.5" r="2.4" fill="#f87171"/>
+        <line x1="13" y1="13" x2="26" y2="0" stroke="#e6eef6" stroke-width="1.6"/>
+      </svg>
+      ScamRay
+    </div>
+    <span class="tagline">X-ray for scam messages</span>
+  </div>
+</header>
+
+<main id="main">
+  <nav class="tabs" aria-label="Sections">
+    <button class="tab" id="tab-analyze" aria-selected="true" aria-controls="view-analyze">Analyze</button>
+    <button class="tab" id="tab-train" aria-selected="false" aria-controls="view-train">Train your eye</button>
+    <button class="tab" id="tab-about" aria-selected="false" aria-controls="view-about">How it works</button>
+  </nav>
+
+  <!-- ============================== ANALYZE ============================== -->
+  <section id="view-analyze" aria-labelledby="h-analyze">
+    <h1 id="h-analyze">Paste a message. See its skeleton.</h1>
+    <p class="sub">ScamRay X-rays any SMS, email or chat forward and shows every red flag —
+    with the exact evidence quoted and a plain-language reason. Nothing is sent anywhere
+    except this app's own server.</p>
+
+    <div class="panel">
+      <form id="analyze-form" novalidate>
+        <label for="message">The message</label>
+        <textarea id="message" name="message" rows="6" maxlength="4000"
+          placeholder="Paste the suspicious message here — e.g. “Dear customer, your account will be suspended within 24 hours. Click the link to verify…”"
+          aria-describedby="message-hint" required></textarea>
+        <p class="hint" id="message-hint">Up to 4,000 characters. Paste it exactly as you received it.</p>
+
+        <label for="sender">Who it claims to be from <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <input type="text" id="sender" name="sender" maxlength="64" placeholder="e.g. “M-PESA”, “security@chase-alerts.com”">
+        <p class="hint">ScamRay checks whether the claimed sender matches what's actually in the message.</p>
+
+        <button class="primary" type="submit" id="analyze-btn">X-ray this message</button>
+      </form>
+      <p class="status" role="status" aria-live="polite" id="analyze-status"></p>
+    </div>
+
+    <div id="result" class="result" aria-live="polite" aria-atomic="true" hidden></div>
+  </section>
+
+  <!-- ============================== TRAIN ============================== -->
+  <section id="view-train" aria-labelledby="h-train" hidden>
+    <h1 id="h-train">Train your eye</h1>
+    <p class="sub">13 real-world patterns — some scams, some perfectly safe. Spot the
+    difference, get instant feedback, and learn the tells before a real one catches you.</p>
+
+    <div id="quiz-start" class="panel">
+      <p style="color:var(--muted);margin-bottom:6px">You'll see messages one at a time and choose:
+      <strong style="color:var(--text)">scam or legit?</strong> No score is kept on any server — this is just practice.</p>
+      <button class="primary" id="quiz-begin">Start training</button>
+    </div>
+
+    <div id="quiz-play" hidden>
+      <div class="progress">
+        <span id="quiz-count" aria-live="polite">Question 1 / 13</span>
+        <div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="13" aria-valuenow="1" id="quiz-pbar" aria-labelledby="quiz-count"><div style="width:8%"></div></div>
+        <span id="quiz-score">0 right</span>
+      </div>
+      <div class="qcard">
+        <p class="qsender" id="q-sender"></p>
+        <p class="qtext" id="q-text"></p>
+        <div class="qbtns">
+          <button class="qbtn scam" id="btn-scam">🚩 Scam</button>
+          <button class="qbtn legit" id="btn-legit">✅ Legit</button>
+        </div>
+      </div>
+      <div id="quiz-feedback" aria-live="polite"></div>
+      <button class="ghost" id="quiz-next" hidden>Next message →</button>
+    </div>
+
+    <div id="quiz-done" class="panel" hidden>
+      <h2 style="margin-bottom:6px">Training complete</h2>
+      <p class="final-score" id="final-score"></p>
+      <p id="final-rating" style="color:var(--muted)"></p>
+      <button class="ghost" id="quiz-restart">Play again</button>
+    </div>
+  </section>
+
+  <!-- ============================== ABOUT ============================== -->
+  <section id="view-about" class="about" aria-labelledby="h-about" hidden>
+    <h1 id="h-about">The engine decides. The AI explains.</h1>
+    <div class="panel">
+      <p><strong>ScamRay is not a black box.</strong> A deterministic engine — regular
+      patterns, URL analysis and weighted rules — finds every red flag and computes the
+      risk score. The language model never invents flags or changes verdicts; it only
+      re-explains the engine's findings in plain, warm English. On hosts without the
+      model, ScamRay stays fully functional: the explanations are authored alongside the
+      rules themselves.</p>
+      <p><strong>What gets checked:</strong> link destinations (typosquats like
+      <span style="font-family:ui-monospace,monospace;color:var(--cyan-soft)">paypa1.com</span>,
+      bare IPs, shorteners, suspicious TLDs), pressure language, payment asks
+      (gift cards, crypto, wire), credential harvesting ("reply with the code"),
+      impossible returns, and impersonation mismatches. Combinations escalate:
+      urgency + payment, or prize + fee, is worse than either alone.</p>
+      <p><strong>Why it matters:</strong> online scams cost families billions every year,
+      and the first contact is almost always a text, email or DM. The people most targeted —
+      teens and grandparents — deserve a tool that shows <em>why</em> something is a scam,
+      not just a score. That's why every flag quotes the exact evidence.</p>
+      <p><strong>Built for LaunchHacks V (Dec 11–15, 2026)</strong> as a solo project.
+      Honesty note: parts of the code were written with AI assistance (Z.ai GLM), which
+      the hackathon rules ask to be cited — the design, rules, calibration and tests were
+      all human-directed. ScamRay is an educational tool and gives no warranty; when in
+      doubt, verify with the official app or website.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  ScamRay · LaunchHacks V · education only — not financial or legal advice ·
+  report real fraud: reportfraud.ftc.gov · DCI Kenya 0800 722 222
+</footer>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------ tabs */
+const tabs = [document.getElementById("tab-analyze"),
+              document.getElementById("tab-train"),
+              document.getElementById("tab-about")];
+const views = { "tab-analyze": document.getElementById("view-analyze"),
+                "tab-train":   document.getElementById("view-train"),
+                "tab-about":   document.getElementById("view-about") };
+tabs.forEach(t => t.addEventListener("click", () => {
+  tabs.forEach(x => x.setAttribute("aria-selected", x === t ? "true" : "false"));
+  for (const k in views) views[k].hidden = (k !== t.id);
+}));
+
+/* --------------------------------------------------------------- analyze */
+const form = document.getElementById("analyze-form");
+const statusEl = document.getElementById("analyze-status");
+const resultEl = document.getElementById("result");
+let speaking = false;
+
+function stopSpeech(){
+  if (speaking || window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch(e) {}
+    speaking = false;
+  }
+}
+
+async function analyzeMessage(ev){
+  ev.preventDefault();
+  stopSpeech();
+  const msg = document.getElementById("message").value.trim();
+  const sender = document.getElementById("sender").value.trim() || null;
+  const btn = document.getElementById("analyze-btn");
+  if (!msg){ statusEl.textContent = "Paste a message first — ScamRay needs something to X-ray."; return; }
+  btn.disabled = true; statusEl.textContent = "X-raying…";
+  try {
+    const res = await fetch("/api/analyze", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({message: msg, claimed_sender: sender})
+    });
+    if (res.status === 429){ statusEl.textContent = "Too many requests — take a breath and try again in a minute."; return; }
+    if (res.status === 422){ statusEl.textContent = "That message is too long or empty. Keep it under 4,000 characters."; return; }
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    renderResult(await res.json());
+    statusEl.textContent = "";
+  } catch (e) {
+    statusEl.textContent = "Something went wrong reaching the ScamRay server — try again.";
+  } finally { btn.disabled = false; }
+}
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function renderResult(r){
+  const cls = r.verdict === "SCAM LIKELY" ? "scam" : (r.verdict === "SUSPICIOUS" ? "suspicious" : "clean");
+  let h = `<div class="verdict-head">
+      <span class="badge ${cls}" role="img" aria-label="Verdict: ${esc(r.verdict)}">${esc(r.verdict)}</span>
+      <div class="scorewrap">
+        <div class="meter"><div style="width:${Math.min(100, r.score)}%"></div></div>
+        <div class="scorelabel"><span>risk score</span><span>${r.score} / 100</span></div>
+      </div>
+    </div>
+    <p class="summary">${esc(r.summary)}</p>`;
+  if (r.sender_note) h += `<p class="hint" style="color:var(--amber)">${esc(r.sender_note)}</p>`;
+  if (r.ai_note) h += `<div class="ai-note"><span class="who">AI teacher · explains the engine's findings</span>${esc(r.ai_note)}</div>`;
+  if (r.flags && r.flags.length){
+    h += `<h3 class="section">Red flags found (${r.flags.length})</h3>`;
+    for (const f of r.flags){
+      h += `<div class="flag"><h4>⚑ ${esc(f.title)} <span class="w">+${f.weight}</span></h4>
+        <div class="ev">“${esc(f.evidence)}”</div><p class="why">${esc(f.why)}</p></div>`;
+    }
+  }
+  h += `<h3 class="section">What to do next</h3><ol class="steps">`;
+  for (const s of r.next_steps) h += `<li>${esc(s)}</li>`;
+  h += `</ol>
+    <div class="next">
+      <button class="ghost" id="speak-btn" type="button">🔊 Listen to this report</button>
+      <button class="ghost" id="copy-btn" type="button">Copy report</button>
+    </div>`;
+  resultEl.innerHTML = h;
+  resultEl.hidden = false;
+
+  const speech = (r.verdict + ". " + r.summary + " " + r.flags.map(f => f.title + ". " + f.why).join(" ") + " " + r.next_steps.join(" ")).slice(0, 2900);
+  document.getElementById("speak-btn").addEventListener("click", function(){
+    if (speaking){ stopSpeech(); this.textContent = "🔊 Listen to this report"; return; }
+    const u = new SpeechSynthesisUtterance(speech);
+    u.rate = 1; u.onend = () => { speaking = false; };
+    speaking = true;
+    try { window.speechSynthesis.speak(u); this.textContent = "⏹ Stop"; } catch(e){}
+  });
+  document.getElementById("copy-btn").addEventListener("click", async function(){
+    try {
+      await navigator.clipboard.writeText(
+        `ScamRay report — ${r.verdict} (score ${r.score}/100)\n\n${r.summary}\n\n` +
+        r.flags.map(f => `⚑ ${f.title}\n  evidence: ${f.evidence}\n  why: ${f.why}`).join("\n") +
+        `\n\nNext steps:\n` + r.next_steps.map(s => "- " + s).join("\n"));
+      this.textContent = "✓ Copied";
+    } catch(e) { this.textContent = "Copy failed — select manually"; }
+  });
+  resultEl.scrollIntoView({behavior: "smooth", block: "start"});
+}
+form.addEventListener("submit", analyzeMessage);
+
+/* ------------------------------------------------------------------ quiz */
+let quiz = [], qi = 0, right = 0, answered = false;
+
+async function beginQuiz(){
+  stopSpeech();
+  try {
+    const res = await fetch("/api/quiz/start");
+    const data = await res.json();
+    quiz = data.questions; qi = 0; right = 0;
+    document.getElementById("quiz-start").hidden = true;
+    document.getElementById("quiz-done").hidden = true;
+    document.getElementById("quiz-play").hidden = false;
+    showQuestion();
+  } catch(e){
+    document.getElementById("quiz-begin").textContent = "Couldn't reach the server — tap to retry";
+  }
+}
+
+function showQuestion(){
+  answered = false;
+  const q = quiz[qi];
+  document.getElementById("quiz-count").textContent = `Question ${qi+1} / ${quiz.length}`;
+  const pb = document.getElementById("quiz-pbar");
+  pb.setAttribute("aria-valuenow", String(qi+1));
+  pb.firstElementChild.style.width = ((qi+1)/quiz.length*100).toFixed(0) + "%";
+  document.getElementById("quiz-score").textContent = `${right} right`;
+  document.getElementById("q-sender").textContent = (q.claimed_sender ? "From: " + q.claimed_sender : "From: unknown number");
+  document.getElementById("q-text").textContent = q.text;
+  document.getElementById("btn-scam").disabled = false;
+  document.getElementById("btn-legit").disabled = false;
+  document.getElementById("quiz-feedback").innerHTML = "";
+  document.getElementById("quiz-next").hidden = true;
+}
+
+async function answerQuiz(choice){
+  if (answered) return;
+  answered = true;
+  document.getElementById("btn-scam").disabled = true;
+  document.getElementById("btn-legit").disabled = true;
+  const q = quiz[qi];
+  const fb = document.getElementById("quiz-feedback");
+  try {
+    const res = await fetch("/api/quiz/answer", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({qid: q.id, answer: choice})
+    });
+    const r = await res.json();
+    if (r.correct) right++;
+    document.getElementById("quiz-score").textContent = `${right} right`;
+    let flagHtml = "";
+    if (r.flags && r.flags.length){
+      flagHtml = `<div class="verdict-line">Engine: ${esc(r.verdict)} (score ${r.score}/100). What gave it away:</div>` +
+        r.flags.map(f => `<div class="flag" style="margin:8px 0"><h4>⚑ ${esc(f.title)}</h4><div class="ev">“${esc(f.evidence)}”</div></div>`).join("");
+    } else {
+      flagHtml = `<div class="verdict-line">Engine: ${esc(r.verdict)} (score ${r.score}/100) — no red flags in this one.</div>`;
+    }
+    fb.innerHTML = `<div class="feedback ${r.correct ? "good" : "bad"}">
+        <strong>${r.correct ? "Correct!" : "Not quite — this one is " + esc(r.expected) + "."}</strong>
+        <p style="margin:8px 0 2px">${esc(r.teach)}</p>
+        ${flagHtml}</div>`;
+    const nxt = document.getElementById("quiz-next");
+    nxt.hidden = false;
+    nxt.textContent = qi + 1 < quiz.length ? "Next message →" : "See my score →";
+    nxt.focus();
+  } catch(e){
+    fb.innerHTML = `<div class="feedback bad">Couldn't reach the server — press a choice again.</div>`;
+    answered = false;
+    document.getElementById("btn-scam").disabled = false;
+    document.getElementById("btn-legit").disabled = false;
+  }
+}
+
+function nextQuestion(){
+  if (qi + 1 < quiz.length){ qi++; showQuestion(); }
+  else {
+    document.getElementById("quiz-play").hidden = true;
+    const done = document.getElementById("quiz-done");
+    done.hidden = false;
+    const pct = Math.round(right / quiz.length * 100);
+    document.getElementById("final-score").textContent = `${right} / ${quiz.length}`;
+    document.getElementById("final-rating").textContent =
+      pct >= 90 ? "Sharp eye — you spot what most people miss." :
+      pct >= 70 ? "Solid instincts — a couple of tells still fool you." :
+      pct >= 45 ? "Scammers would have a hard time… but keep training." :
+      "You are exactly who scammers look for. Run it again — it's free.";
+    document.getElementById("quiz-restart").focus();
+  }
+}
+
+document.getElementById("quiz-begin").addEventListener("click", beginQuiz);
+document.getElementById("quiz-restart").addEventListener("click", beginQuiz);
+document.getElementById("btn-scam").addEventListener("click", () => answerQuiz("scam"));
+document.getElementById("btn-legit").addEventListener("click", () => answerQuiz("legit"));
+document.getElementById("quiz-next").addEventListener("click", nextQuestion);
+
+/* keyboard: 1 = scam, 2 = legit during quiz */
+document.addEventListener("keydown", e => {
+  if (document.getElementById("view-train").hidden || answered) return;
+  if (e.key === "1") answerQuiz("scam");
+  if (e.key === "2") answerQuiz("legit");
+});
+</script>
+</body>
+</html>
