@@ -4,6 +4,9 @@
 every red flag — the exact quoted evidence, a plain-language reason, a risk score,
 and what to do next. Built solo for **LaunchHacks V** (Dec 11–15, 2026).
 
+**Live demo:** <https://scamray.onrender.com> — free tier sleeps when idle, so
+the first load can take about a minute to wake.
+
 ![ScamRay analyzer](docs/shot-analyzer.png)
 
 ## The problem
@@ -68,8 +71,9 @@ uvicorn backend.app:app --host 127.0.0.1 --port 8000
 # open http://127.0.0.1:8000
 ```
 
-**Deploy:** the repo ships a `render.yaml` blueprint — on Render, "New +" →
-"Blueprint" → select this repo → deploy (free tier works). Any Python host that
+**Deploy:** live at <https://scamray.onrender.com>, built from the repo's
+`render.yaml` blueprint (Render "New +" → "Blueprint" → select this repo,
+free tier). Any Python host that
 can run `uvicorn backend.app:app` will do. On hosts without the AI runtime,
 ScamRay runs in offline mode: engine, trainer and explanations all work; the
 voice button uses the browser's built-in speech synthesis.
